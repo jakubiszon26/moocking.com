@@ -1,0 +1,37 @@
+meta {
+  name: Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/user/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "nowy_klient",
+    "email": "nowy.klient@example.com",
+    "password": "Password123!",
+    "firstName": "Adam",
+    "lastName": "Kowalczyk",
+    "dialCode": "+48",
+    "phoneNumber": "600999888",
+    "country": "Polska"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:4000/api
+}
+
+script:post-response {
+  if (res.status === 201) {
+    const body = res.getBody();
+    if (body && body.token) {
+      bru.setEnvVar("token", body.token);
+    }
+  }
+}

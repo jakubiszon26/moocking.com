@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { healthRouter } from './routes/health.routes.js';
+import {userRouter} from "./routes/user.routes.js";
 
 export const app = express();
 
@@ -34,7 +35,7 @@ app.use(express.json({ limit: '100kb' }));
 
 // Przykładowy endpoint boilerplate
 app.use('/api/health', healthRouter);
-
+app.use('/api/user', userRouter);
 // TODO: Tutaj podepniesz swoje docelowe routery:
 // app.use('/api/auth', authRouter);
 // app.use('/api/offers', offersRouter);

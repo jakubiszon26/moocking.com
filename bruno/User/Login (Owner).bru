@@ -1,0 +1,27 @@
+meta {
+  name: Login (Owner)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/user/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "anna.nowak@moocking.com",
+    "password": "Password123!"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    const body = res.getBody();
+    if (body && body.token) {
+      bru.setEnvVar("token", body.token);
+    }
+  }
+}

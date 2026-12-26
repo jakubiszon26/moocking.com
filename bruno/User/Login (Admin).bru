@@ -1,0 +1,27 @@
+meta {
+  name: Login (Admin)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/user/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "admin@moocking.com",
+    "password": "Password123!"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    const body = res.getBody();
+    if (body && body.token) {
+      bru.setEnvVar("token", body.token);
+    }
+  }
+}
