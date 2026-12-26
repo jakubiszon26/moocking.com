@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: moocking-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-moocking}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-moocking_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-moocking} -d ${POSTGRES_DB:-moocking_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  jenkins:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    container_name: moocking-jenkins
+    restart: unless-stopped
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # URL do Postgresa wewnątrz sieci Docker Compose (host = nazwa serwisu `postgres`)
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-moocking}:${POSTGRES_PASSWORD:-change_me_local_dev}@postgres:5432/${POSTGRES_DB:-moocking_db}?schema=public"
+      ALGOLIA_APP_ID: ${ALGOLIA_APP_ID:-}
+      ALGOLIA_ADMIN_API_KEY: ${ALGOLIA_ADMIN_API_KEY:-}
+      ALGOLIA_INDEX_NAME: ${ALGOLIA_INDEX_NAME:-moocking_offers}
+    ports:
+      - "${JENKINS_PORT:-8080}:8080"
+      - "${JENKINS_AGENT_PORT:-50000}:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      # Montujemy repozytorium tylko do odczytu/pracy dla lokalnego joba sync:algolia
+      - ./backend:/workspace/backend
+
+volumes:
+  postgres_data:
+  jenkins_home:

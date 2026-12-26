@@ -1,0 +1,48 @@
+pipeline {
+    agent any
+
+    // Uruchamianie cykliczne co 5 minut (można też uruchomić ręcznie przez "Build Now")
+    triggers {
+        cron('H/5 * * * *')
+    }
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 5, unit: 'MINUTES')
+    }
+
+    stages {
+        stage('Sprawdź środowisko') {
+            steps {
+                sh 'node -v && npm -v'
+            }
+        }
+
+        stage('Synchronizacja z Algolią (Publish & Synchronize)') {
+            steps {
+                dir('/workspace/backend') {
+                    sh '''
+                        if [ ! -d node_modules ]; then
+                            if [ -f package-lock.json ]; then
+                                npm ci
+                            else
+                                npm install
+                            fi
+                        fi
+                        npx prisma generate
+                        npm run sync:algolia
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Synchronizacja z Algolią zakończona powodzeniem.'
+        }
+        failure {
+            echo 'Błąd podczas synchronizacji z Algolią — sprawdź logi i połączenie z PostgreSQL / Algolią.'
+        }
+    }
+}

@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Environment variables (secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs & coverage
+*.log
+npm-debug.log*
+coverage/
+
+# OS / Editor / AI tools
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.codex/
+
+# Local documents
+*.pptx

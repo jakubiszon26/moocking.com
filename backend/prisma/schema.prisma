@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+model HealthPing {
+  id        Int      @id @default(autoincrement())
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+  acls  Acl[]
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  roleId       Int
+  username     String   @unique
+  email        String   @unique
+  firstName    String
+  lastName     String
+  phoneNumber  String   @unique
+  dialCode     String
+  country      String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  role                       Role                        @relation(fields: [roleId], references: [id])
+  reservations               Reservation[]
+  accommodations             Accommodation[]
+  accommodationReviews       AccommodationReview[]
+  accommodationUserFavorites AccommodationUserFavorite[]
+}
+
+model Acl {
+  id          Int    @id @default(autoincrement())
+  roleId      Int
+  destination String
+
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@unique([roleId, destination])
+}
+
+model Reservation {
+  id                Int      @id @default(autoincrement())
+  from              DateTime
+  to                DateTime
+  userId            Int
+  accommodationId   Int
+  note              String?
+  status            Int      @default(0)
+  totalPriceInCents Int
+  adults            Int
+  children          Int
+  createdAt         DateTime @default(now())
+
+  user          User          @relation(fields: [userId], references: [id])
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+}
+
+model Accommodation {
+  id                Int      @id @default(autoincrement())
+  ownerId           Int
+  fixedPriceInCents Int?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  name              String
+  description       String
+  city              String
+  country           String
+  type              String
+  address           String
+  lat               Float?
+  long              Float?
+  maxAdults         Int
+  maxChildren       Int
+  singleBedsCount   Int?
+  kingSizeBedsCount Int?
+  bedroomCount      Int?
+  restroomCount     Int?
+  amenities         String[] @default([])
+  isActive          Boolean  @default(true)
+
+  owner                      User                        @relation(fields: [ownerId], references: [id])
+  reservations               Reservation[]
+  accommodationPictures      AccommodationPicture[]
+  accommodationPrices        AccommodationPrice[]
+  accommodationReviews       AccommodationReview[]
+  accommodationSyncQueues    AccommodationSyncQueue[]
+  accommodationUserFavorites AccommodationUserFavorite[]
+}
+
+model AccommodationPicture {
+  id              Int           @id @default(autoincrement())
+  accommodationId Int
+  staticImageUrl  String
+  accommodation   Accommodation @relation(fields: [accommodationId], references: [id])
+}
+
+model AccommodationPrice {
+  id              Int      @id @default(autoincrement())
+  accommodationId Int
+  from            DateTime
+  to              DateTime
+  priceInCents    Int
+
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+}
+
+model AccommodationReview {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  accommodationId Int
+  title           String
+  description     String
+  rating          Int
+  createdAt       DateTime @default(now())
+
+  user          User          @relation(fields: [userId], references: [id])
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+}
+
+model AccommodationSyncQueue {
+  id              Int       @id @default(autoincrement())
+  accommodationId Int
+  data            Json?
+  status          Int       @default(0)
+  createdAt       DateTime  @default(now())
+  syncedAt        DateTime?
+
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+}
+
+model AccommodationUserFavorite {
+  id              Int @id @default(autoincrement())
+  accommodationId Int
+  userId          Int
+
+  user          User          @relation(fields: [userId], references: [id])
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+
+  @@unique([userId, accommodationId])
+}
