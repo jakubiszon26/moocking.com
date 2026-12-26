@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { prismaErrorHandler } from './middleware/error.js';
 import { healthRouter } from './routes/health.routes.js';
 import {userRouter} from "./routes/user.routes.js";
 
@@ -48,6 +49,9 @@ app.use('/api/user', userRouter);
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: 'Not found' });
 });
+
+// Obsługa znanych błędów Prisma (P2002 -> 409, P2025 -> 404, P2003 -> 400)
+app.use(prismaErrorHandler);
 
 // Globalny handler błędów
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -1,9 +1,9 @@
-import {hash, verify} from 'argon2';
+import {verify} from 'argon2';
 import type {NextFunction, Request, Response} from 'express';
-import {prisma} from '../lib/prisma.js';
 import type {LoginInput, RegisterInput} from '../schemas/user.schema.js';
 import jwt from "jsonwebtoken";
 import {env} from "../config/env.js";
+import {createUser, findUserById, findUserWithPasswordByEmail} from "../services/user.service.js";
 
 export function generateToken(
     userId: number,
@@ -14,24 +14,10 @@ export function generateToken(
     return (jwt.sign({userId, roleId, role}, env.jwtSecret, {expiresIn: env.jwtExpiresIn}));
 }
 
-export async function registerUser(req: Request, res: Response): Promise<void> {
+export async function registerUser(req: Request, res: Response, next: NextFunction): Promise<void> {
     const body = req.body as RegisterInput;
     try {
-        const user = await prisma.user.create({
-            data: {
-                username: body.username,
-                email: body.email,
-                passwordHash: await hash(body.password),
-                firstName: body.firstName,
-                lastName: body.lastName,
-                country: body.country,
-                dialCode: body.dialCode,
-                phoneNumber: body.phoneNumber,
-                role: {connect: {name: 'client'}},
-            },
-            omit: {passwordHash: true},
-            include: {role: true}
-        });
+        const user =  await createUser(body)
 
         res.status(201).json({
             "status": "success",
@@ -39,8 +25,7 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
             "token": generateToken(user.id, user.roleId, user.role.name)
         });
     } catch (err) {
-        res.status(400).json({"error": "There was a problem registering your account"});
-        console.log(err);
+      next(err);
     }
 }
 
@@ -52,10 +37,7 @@ export async function loginUser(
     const body = req.body as LoginInput;
 
     try {
-        const user = await prisma.user.findUnique({
-            where: {email: body.email},
-            include: {role: true},
-        });
+        const user = await findUserWithPasswordByEmail(body.email)
 
         if (!user || !(await verify(user.passwordHash, body.password))) {
             res.status(401).json({error: 'Incorrect login or password'});
@@ -74,12 +56,7 @@ export async function loginUser(
 export async function getUserProfile(_req: Request, res: Response, next: NextFunction): Promise<void> {
     const {userId} = res.locals.tokenPayload;
     try {
-      const user = await prisma.user.findUnique({
-        where: {id: userId}, omit: {passwordHash: true},
-        include: {
-          role: true,
-        }
-      })
+      const user = await findUserById(userId);
 
       if (!user) {
         res.status(404).json({
