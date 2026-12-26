@@ -4,8 +4,9 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { prismaErrorHandler } from './middleware/error.js';
+import { accommodationRouter } from './routes/accommodation.routes.js';
 import { healthRouter } from './routes/health.routes.js';
-import {userRouter} from "./routes/user.routes.js";
+import { userRouter } from './routes/user.routes.js';
 
 export const app = express();
 
@@ -37,6 +38,7 @@ app.use(express.json({ limit: '100kb' }));
 // Przykładowy endpoint boilerplate
 app.use('/api/health', healthRouter);
 app.use('/api/user', userRouter);
+app.use('/api/accommodations', accommodationRouter);
 // TODO: Tutaj podepniesz swoje docelowe routery:
 // app.use('/api/auth', authRouter);
 // app.use('/api/offers', offersRouter);
